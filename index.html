@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>French Builder: Rotina Diária (Construção em Blocos)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #e0f7fa; /* Light cyan background */
+        }
+        
+        /* Card Sizing (Increased) */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 650px; 
+            height: 450px; 
+            margin: auto;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            border-radius: 1.5rem;
+            border: 5px solid;
+            cursor: pointer;
+        }
+
+        /* FRONT CARD STYLES (Portuguese Scenario - Blue Theme) */
+        .card-front {
+            background: linear-gradient(145deg, #ffffff, #f0f8ff);
+            border-color: #0d9488; /* Teal 600 */
+        }
+        /* Title for the component cards (small step) */
+        .component-title {
+            color: #38a169; /* Green for "step" */
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        /* Title for the summary card (full sentence) */
+        .summary-title {
+            color: #0d9488; /* Teal for "summary" */
+            font-weight: 800;
+            font-size: 1.25rem;
+        }
+        .card-front .card-text-main {
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: #1f2937;
+            min-height: 80px; 
+            overflow-y: auto;
+        }
+
+        /* BACK CARD STYLES (French Correction & Explanation - Orange Theme) */
+        .card-back {
+            background: radial-gradient(circle at top right, #f97316 0%, #ea580c 100%); /* Orange Gradient */
+            color: white;
+            transform: rotateY(180deg);
+            border-color: #fee2e2; 
+        }
+        .back-title {
+            color: #fce7b0; 
+            font-weight: 800;
+        }
+        
+        /* Correction Text */
+        .card-back .card-text-main {
+            color: #ffedd5; 
+            font-size: 2.2rem; 
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5), 0 0 20px rgba(253, 230, 138, 0.4);
+            transform: scale(1); 
+            transition: transform 0.2s ease-out;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .card-back.show-correction .card-text-main {
+             transform: scale(1.05);
+        }
+        
+        /* Explanation Section - Hidden for Component Cards, shown for Summary Cards */
+        .explanation {
+            margin-top: 1.5rem; 
+            padding: 1rem; 
+            border-top: 3px solid rgba(255, 255, 255, 0.5); 
+            font-size: 1.0rem; 
+            font-weight: 500;
+            text-align: left;
+            width: 100%;
+            color: #fff7ed; 
+            line-height: 1.4;
+            background-color: rgba(0, 0, 0, 0.3); 
+            border-radius: 0.75rem;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.4);
+            overflow-y: auto; 
+            max-height: 180px; 
+            transition: opacity 0.5s;
+        }
+        .explanation.hidden-explanation {
+            opacity: 0;
+            height: 0;
+            padding: 0 1rem;
+            margin-top: 0;
+            border-top: none;
+            visibility: hidden;
+        }
+        
+        /* Highlighted keywords/rules */
+        .explanation strong {
+            color: #fcd34d; /* Amber/Yellow for keywords */
+            font-weight: 900;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Explanation Title */
+        .explanation .font-bold {
+            display: block;
+            font-size: 1.15rem; 
+            font-weight: 900;
+            color: #fcd34d; 
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 2px solid #fcd34d; 
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.85; }
+            100% { opacity: 1; }
+        }
+
+        /* Typewriter Cursor Effect */
+        .typewriter-cursor {
+            border-right: 2px solid currentColor;
+            animation: blink 0.7s step-end infinite;
+        }
+        @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: currentColor; }
+        }
+
+        /* Navigation Buttons */
+        .navigation button {
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .navigation button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 10px rgba(0, 0, 0, 0.2);
+        }
+        .navigation button:disabled {
+            opacity: 0.4;
+            transform: none;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-teal-700">
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-teal-600 to-cyan-500">
+                    French Builder: Rotina Matinal Completa
+                </span>
+            </h1>
+            <p class="text-center text-gray-600 mt-2">
+                Construa sua rotina diária em Francês, bloco por bloco! (106 Cartões)
+            </p>
+            <p id="card-counter" class="text-xl font-black text-orange-600 mt-4">
+                Bloco: ACORDAR (1/4) | Card 1 of 106
+            </p>
+        </header>
+
+        <!-- FLASHCARD COMPONENT -->
+        <div class="flashcard-container">
+            <div id="flashcard" class="flashcard">
+                <div id="card-front" class="card-face card-front shadow-lg">
+                    <p class="mb-4" id="front-title"></p>
+                    <p class="card-text-main" id="front-text"></p>
+                </div>
+                <div id="card-back" class="card-face card-back shadow-lg">
+                    <p class="text-lg back-title mb-3">CORREÇÃO EM FRANCÊS:</p>
+                    <p class="card-text-main" id="back-text"></p>
+                    <div id="explanation-container" class="explanation">
+                        <p class="font-bold mb-1 mt-3">GUIAS PARA BRASILEIROS (Gramática & Erros Comuns):</p>
+                        <p id="explanation-text" class="font-normal"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVIGATION CONTROLS -->
+        <div class="navigation flex flex-col sm:flex-row justify-center items-center gap-4 mt-12">
+            <button id="prev-btn" class="w-full sm:w-auto px-6 py-3 bg-teal-600 text-white font-bold rounded-xl hover:bg-teal-700 transition">
+                &larr; Carte Précédente
+            </button>
+            <button id="flip-btn" class="w-full sm:w-auto px-10 py-4 bg-amber-400 text-gray-900 font-extrabold rounded-xl shadow-2xl hover:bg-amber-500 transition transform hover:scale-105">
+                Tourner la Carte
+            </button>
+            <button id="next-btn" class="w-full sm:w-auto px-6 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 transition">
+                Carte Suivante &rarr;
+            </button>
+        </div>
+
+    </div>
+
+    <footer class="mt-12 text-center text-gray-500 text-sm">
+        Adaptado e Aprimorado por Gemini @2025
+    </footer>
+
+    <script>
+        // Array de flashcards estruturado para construção em blocos
+        const flashcards = [
+            // --- BLOCO 1: EU ACORDO (SE RÉVEILLER) - 4 Cards ---
+            { "block_name": "ACORDAR", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Quem?", "front": "Eu", "back": "Je", "explanation": null },
+            { "block_name": "ACORDAR", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: Ação? (Verbo Reflexivo)", "front": "acordo", "back": "me réveille", "explanation": null },
+            { "block_name": "ACORDAR", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: Conectando o Tempo", "front": "às", "back": "à", "explanation": null },
+            { "block_name": "ACORDAR", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu acordo às 6:30 da manhã.", 
+                "back": "Je me réveille à six heures et demie du matin.",
+                "explanation": "REGRA CRÍTICA: O verbo **'se réveiller'** (acordar) é reflexivo em Francês, ou seja, exige o pronome **'me'** (Je me réveille). O erro clássico do Brasileiro é dizer 'Je réveille...' (Eu acordo *alguém*). Use **'à'** para o horário exato." },
+
+            // --- BLOCO 2: EU ME VISTO (S'HABILLER) - 4 Cards ---
+            { "block_name": "VESTIR", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Quem?", "front": "Eu me", "back": "Je m'", "explanation": null },
+            { "block_name": "VESTIR", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: Ação? (Verbo com Vogal)", "front": "visto", "back": "habille", "explanation": null },
+            { "block_name": "VESTIR", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: Acessório de Tempo", "front": "em 5 minutos", "back": "en cinq minutes", "explanation": null },
+            { "block_name": "VESTIR", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu me visto em 5 minutos.", "back": "Je m'habille en cinq minutes.",
+                "explanation": "O verbo **'s'habiller'** (vestir-se) é reflexivo. Como começa com 'h' mudo (vogal), o **'me'** se transforma em **'m''** (elision). Usamos a preposição **'EN'** para indicar o tempo que algo leva para ser concluído ('en 5 minutes')." },
+            
+            // --- BLOCO 3: EU ESCOVO OS DENTES (SE BROSSER LES DENTS) - 4 Cards ---
+            { "block_name": "HIGIENE", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Quem se...?", "front": "Eu escovo", "back": "Je me brosse", "explanation": null },
+            { "block_name": "HIGIENE", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: A parte do corpo?", "front": "os meus dentes", "back": "les dents", "explanation": null },
+            { "block_name": "HIGIENE", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: O acessório", "front": "com pasta de dente", "back": "avec du dentifrice", "explanation": null },
+            { "block_name": "HIGIENE", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu escovo os meus dentes com pasta de dente.", 
+                "back": "Je me brosse les dents avec du dentifrice.",
+                "explanation": "REGRA DE OURO DA HIGIENE: Com verbos reflexivos (**se brosser**), usa-se o **artigo definido** (**LES**) em vez do possessivo (**MES**). O pronome reflexivo (**ME**) já indica quem é o 'dono'. 'Les dents' é mais natural que 'mes dents'." },
+
+            // --- BLOCO 4: CAFÉ DA MANHÃ (PRENDRE) - 4 Cards ---
+            { "block_name": "ALIMENTAÇÃO", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Qual verbo usar para refeições?", "front": "Eu tomo (o café)", "back": "Je prends", "explanation": null },
+            { "block_name": "ALIMENTAÇÃO", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: A refeição", "front": "o meu café da manhã", "back": "mon petit-déjeuner", "explanation": null },
+            { "block_name": "ALIMENTAÇÃO", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: Beber (verbo)", "front": "e bebo um café", "back": "et je bois un café", "explanation": null },
+            { "block_name": "ALIMENTAÇÃO", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu tomo meu café da manhã e tomo um café.", 
+                "back": "Je prends mon petit-déjeuner et je bois un café.",
+                "explanation": "VERBO **PRENDRE**: É o verbo correto para *tomar* refeições. **'Boire'** é estritamente *beber*. Note que 'café da manhã' em PT tem 'café', mas em FR o verbo é **prendre**. Apenas o café (a bebida) usa **boire**." },
+
+            // --- BLOCO 5: SAIR E LOCOMOÇÃO (EN MÉTRO) - 4 Cards ---
+            { "block_name": "TRANSPORTE", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Ação de Saída", "front": "Eu saio", "back": "Je pars / Je quitte", "explanation": null },
+            { "block_name": "TRANSPORTE", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: O Destino", "front": "para o trabalho", "back": "au travail", "explanation": null },
+            { "block_name": "TRANSPORTE", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: O Meio (Transporte Fechado)", "front": "de metrô", "back": "en métro", "explanation": null },
+            { "block_name": "TRANSPORTE", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu saio de casa e vou para o trabalho de metrô.", 
+                "back": "Je pars de la maison et je vais au travail en métro.",
+                "explanation": "VERBOS DE SAÍDA: Incluímos **Partir** (sair para um destino, usado sem objeto direto) e **Quitter** (sair *de* um lugar, usado com objeto direto, ex: *Je quitte la maison*). PREPOSIÇÕES DE TRANSPORTE: Use **'EN'** para transportes *fechados* (carro, trem, ônibus, metrô) e **'À'** para transportes *abertos* ou locomoção (à moto, à pied - a pé). **'Au travail'** é a contração de 'à le travail'." },
+
+            // --- BLOCO 6: CHEGAR E COMEÇAR (COMMENCER À) - 4 Cards ---
+            { "block_name": "TRABALHO", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Ação de Chegada", "front": "Eu chego", "back": "J'arrive", "explanation": null },
+            { "block_name": "TRABALHO", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: O Imediato", "front": "e começo", "back": "et je commence", "explanation": null },
+            { "block_name": "TRABALHO", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: A Tarefa", "front": "a trabalhar imediatamente.", "back": "à travailler immédiatement.", "explanation": null },
+            { "block_name": "TRABALHO", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu chego e começo a trabalhar imediatamente.", 
+                "back": "J'arrive et je commence à travailler immédiatement.",
+                "explanation": "REGRA DE VERBOS: O verbo **'commencer'** (começar) exige a preposição **'À'** antes de um verbo no infinitivo. (Ex: *Je commence à faire*). O 'J'' em 'J'arrive' é a elisão do 'Je'." },
+            
+            // --- BLOCO 7: TAREFAS DOMÉSTICAS - 4 Cards ---
+            { "block_name": "DOMÉSTICO I", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Ação (Arrumar)", "front": "Eu arrumo", "back": "Je fais", "explanation": null },
+            { "block_name": "DOMÉSTICO I", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: O que arruma?", "front": "a minha cama", "back": "mon lit", "explanation": null },
+            { "block_name": "DOMÉSTICO I", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: Arrumar Outra Coisa", "front": "e arrumo a sala", "back": "et je range le salon", "explanation": null },
+            { "block_name": "DOMÉSTICO I", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu arrumo minha cama e arrumo a sala de estar.", 
+                "back": "Je fais mon lit et je range le salon.",
+                "explanation": "**Faire son lit**: Usamos o verbo **FAIRE** para 'arrumar' a cama (faire le lit). Para 'arrumar' um cômodo (tidy up), usamos **RANGER** (ranger le salon)." },
+
+            // --- BLOCO 8: JANELAS E PORTAS - 4 Cards ---
+            { "block_name": "ABRIR/FECHAR", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Ação de Abrir", "front": "Eu abro", "back": "J'ouvre", "explanation": null },
+            { "block_name": "ABRIR/FECHAR", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: O que é aberto? (Plural)", "front": "as cortinas", "back": "les rideaux", "explanation": null },
+            { "block_name": "ABRIR/FECHAR", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: Ação de Fechar", "front": "Eu fecho a janela.", "back": "Je ferme la fenêtre.", "explanation": null },
+            { "block_name": "ABRIR/FECHAR", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu abro as cortinas, a porta e fecho a janela.", 
+                "back": "J'ouvre les rideaux, la porte et je ferme la fenêtre.",
+                "explanation": "Elisão (J'): Lembre-se, **'Je ouvre'** vira **'J'ouvre'** porque 'ouvre' começa com vogal. **Rideau** (cortina) é masculino, mas no plural é **les**." },
+
+            // --- BLOCO 9: ROTINA FAMILIAR E ESPIRITUAL - 4 Cards ---
+            { "block_name": "FAMÍLIA", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Acordar alguém (NÃO reflexivo)", "front": "Eu acordo", "back": "Je réveille", "explanation": null },
+            { "block_name": "FAMÍLIA", "block_step": "2/4", "type": "component", 
+                "front_title": "Passo 2: Quem é acordado?", "front": "as crianças", "back": "les enfants", "explanation": null },
+            { "block_name": "FAMÍLIA", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: Ação (Dizer)", "front": "e digo uma oração", "back": "et je dis une prière", "explanation": null },
+            { "block_name": "FAMÍLIA", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu acordo os meus filhos e digo uma oração matinal.", 
+                "back": "Je réveille mes enfants et je dis une prière matinale.",
+                "explanation": "VERBO **RÉVEILLER**: Se você acorda *a si mesmo*, use **se réveiller** (reflexivo). Se você acorda *outra pessoa* (os filhos), use **réveiller** (NÃO reflexivo). Ex: *Je me réveille*, mas *Je réveille les enfants*." },
+
+            // --- BLOCO 10: FAZER E OUVIR - 4 Cards ---
+            { "block_name": "MÚLTIPLAS AÇÕES", "block_step": "1/4", "type": "component", 
+                "front_title": "Passo 1: Ação de Cozinhar", "front": "Eu preparo o café", "back": "Je prépare le café", "explanation": null },
+            { "block_name": "MÚLTIPLAS AÇÕES", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação Simultânea (Gérondif)", "front": "enquanto escuto", "back": "en écoutant", "explanation": null },
+            { "block_name": "MÚLTIPLAS AÇÕES", "block_step": "3/4", "type": "component", 
+                "front_title": "Passo 3: O que é escutado?", "front": "o noticiário", "back": "les nouvelles", "explanation": null },
+            { "block_name": "MÚLTIPLAS AÇÕES", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu preparo o café da manhã ouvindo o noticiário.", 
+                "back": "Je prépare le petit-déjeuner en écoutant les nouvelles.",
+                "explanation": "USO DO **GÉRONDIF** (**EN + PART. PRÉSENT**): Para expressar uma ação que ocorre *ao mesmo tempo* que outra, use 'en + o verbo principal no particípio presente'. É o nosso 'fazendo, ouvindo' (en faisant, **en écoutant**)." },
+
+            // --- BLOCO 11: VOCABULÁRIO DE CAFÉ DA MANHÃ (FRUTAS) - 4 Cards ---
+            { "block_name": "VOCAB: FRUTAS", "block_step": "1/4", "type": "component", 
+                "front_title": "Fruta Masculina", "front": "Um kiwi, um limão", "back": "Un kiwi, un citron", "explanation": null },
+            { "block_name": "VOCAB: FRUTAS", "block_step": "2/4", "type": "component", 
+                "front_title": "Fruta Feminina", "front": "Uma laranja, uma maçã", "back": "Une orange, une pomme", "explanation": null },
+            { "block_name": "VOCAB: FRUTAS", "block_step": "3/4", "type": "component", 
+                "front_title": "Frutas Exóticas", "front": "Uma manga, um abacaxi", "back": "Une mangue, un ananas", "explanation": null },
+            { "block_name": "VOCAB: FRUTAS", "block_step": "4/4", "type": "summary", 
+                "front_title": "Lista Completa de Frutas Matinais:", "front": "Laranja, Maçã, Banana, Manga, Morango, Mirtilo, Abacaxi.", 
+                "back": "Orange, Pomme, Banane, Mangue, Fraise, Myrtille, Ananas.",
+                "explanation": "ARTIGOS: O **gênero** da fruta é crucial. 'Maçã' é feminino (**Une Pomme**). 'Limão' é masculino (**Un Citron**). O gênero em PT e FR nem sempre é o mesmo!" },
+
+            // --- BLOCO 12: VOCABULÁRIO DE COMIDA - 4 Cards ---
+            { "block_name": "VOCAB: COMIDA", "block_step": "1/4", "type": "component", 
+                "front_title": "Preparos de Ovos", "front": "Ovo mexido, Ovo frito", "back": "Oeuf brouillé, Oeuf sur le plat", "explanation": null },
+            { "block_name": "VOCAB: COMIDA", "block_step": "2/4", "type": "component", 
+                "front_title": "Bebidas Matinais", "front": "Leite, Suco de Laranja", "back": "Du lait, Du jus d'orange", "explanation": null },
+            { "block_name": "VOCAB: COMIDA", "block_step": "3/4", "type": "component", 
+                "front_title": "Cereais", "front": "Chocolate em pó, Cereal (Aveia)", "back": "De la poudre de chocolat, Des flocons d'avoine", "explanation": null },
+            { "block_name": "VOCAB: COMIDA", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu preparo aveia (porridge) e bebo leite com chocolate.", 
+                "back": "Je prépare du porridge et je bois du lait chocolaté.",
+                "explanation": "ARTIGO **PARTITIVO** (**DU/DE LA/DES**): Usamos o partitivo para indicar uma *quantidade indeterminada* de algo (comida, bebida). Ex: **Du** lait (leite), **De la** farine (farinha). Em PT: 'Eu bebo leite' (geral), em FR: *Je bois **du** lait* (um pouco)." },
+                
+            // --- BLOCO 13: CULTURA DE CAFÉ DA MANHÃ - 2 Cards (Vocabulário e Contexto) ---
+            { "block_name": "CULTURA", "block_step": "1/2", "type": "component", 
+                "front_title": "O Pão Francês (Vocabulário)", "front": "Baguete, Pão de Chocolate, Croissant", "back": "Baguette, Pain au chocolat, Croissant", "explanation": null },
+            { "block_name": "CULTURA", "block_step": "2/2", "type": "summary", 
+                "front_title": "Cafés Nacionais: O que se come?", 
+                "front": "Listar: Brasil (Pão de queijo), França (Croissant), Reino Unido (Full English Breakfast).", 
+                "back": "Au Brésil, on mange du Pão de queijo. En France, on mange des viennoiseries. Au Royaume-Uni, on prend un 'Full English Breakfast'.",
+                "explanation": "DIFERENÇAS: **Brésil**: Foco em frutas, café com leite e *Pão de queijo*. **France**: Pão e *viennoiseries* (doces de padaria como croissant). **UK**: Refeição pesada e quente, com ovos, bacon e salsicha." },
+
+            // --- NOVOS BLOCOS (Rotina Detalhada) ---
+            
+            // --- BLOCO 14: HIGIENE II (SE DOUCHER / SE COUFFER) - 4 Cards ---
+            { "block_name": "HIGIENE II", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação Reflexiva (Elisão)", "front": "Eu tomo um banho (chuveiro)", "back": "Je me douche", "explanation": null },
+            { "block_name": "HIGIENE II", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação Imediata", "front": "Eu abro a geladeira", "back": "J'ouvre le frigo", "explanation": null },
+            { "block_name": "HIGIENE II", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação Contrária", "front": "e fecho a geladeira", "back": "et je ferme le frigo", "explanation": null },
+            { "block_name": "HIGIENE II", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu tomo um banho rápido e abro e fecho a geladeira.", 
+                "back": "Je me douche rapidement et j'ouvre et ferme le frigo.",
+                "explanation": "**Se doucher** (tomar banho no chuveiro) é reflexivo. **Ouvrir/Fermer** (abrir/fechar) são verbos transitivos simples. Note a elisão em **J'ouvre**." },
+
+            // --- BLOCO 15: ELETRICIDADE (ALLUMER / ÉTEINDRE) - 4 Cards ---
+            { "block_name": "ELETRODOMÉSTICOS", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Ligar/Acender)", "front": "Eu acendo", "back": "J'allume", "explanation": null },
+            { "block_name": "ELETRODOMÉSTICOS", "block_step": "2/4", "type": "component", 
+                "front_title": "O que é aceso?", "front": "a luz e o gás", "back": "la lumière et le gaz", "explanation": null },
+            { "block_name": "ELETRODOMÉSTICOS", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Desligar/Apagar)", "front": "Eu desligo a TV", "back": "J'éteins la télé", "explanation": null },
+            { "block_name": "ELETRODOMÉSTICOS", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu acendo a luz e desligo a televisão.", 
+                "back": "J'allume la lumière et j'éteins la télévision.",
+                "explanation": "**Allumer** (acender/ligar) e **Éteindre** (apagar/desligar) são os verbos padrão para equipamentos elétricos. 'Gás' é masculino: **Le gaz**." },
+            
+            // --- BLOCO 16: LIMPEZA E LOUÇA - 4 Cards ---
+            { "block_name": "LIMPEZA", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Varrer)", "front": "Eu varro o chão", "back": "Je balaye le sol", "explanation": null },
+            { "block_name": "LIMPEZA", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação (Lavar Louça)", "front": "Eu lavo a louça", "back": "Je fais la vaisselle", "explanation": null },
+            { "block_name": "LIMPEZA", "block_step": "3/4", "type": "component", 
+                "front_title": "Objeto (Torneira)", "front": "Eu abro a torneira", "back": "J'ouvre le robinet", "explanation": null },
+            { "block_name": "LIMPEZA", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu varro o chão e lavo a louça abrindo a torneira.", 
+                "back": "Je balaye le sol et je fais la vaisselle en ouvrant le robinet.",
+                "explanation": "**Faire la vaisselle** é a expressão mais comum para 'lavar louça'. **Le sol** é o chão. O verbo 'abrir' (**ouvrir**) é usado novamente com elisão em **J'ouvre**." },
+
+            // --- BLOCO 17: COZINHA E COMIDA - 4 Cards ---
+            { "block_name": "COZINHA", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Pegar/Tomar)", "front": "Eu pego um copo", "back": "Je prends un verre", "explanation": null },
+            { "block_name": "COZINHA", "block_step": "2/4", "type": "component", 
+                "front_title": "Objetos (Comida)", "front": "e um prato", "back": "et une assiette", "explanation": null },
+            { "block_name": "COZINHA", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Mexer/Misturar)", "front": "Eu mexo a comida", "back": "Je mélange la nourriture", "explanation": null },
+            { "block_name": "COZINHA", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu pego um copo e um prato e mexo a comida.", 
+                "back": "Je prends un verre et une assiette et je mélange la nourriture.",
+                "explanation": "**Verre** (copo) é masculino e **Assiette** (prato) é feminino. **Prendre** (pegar) é um verbo muito versátil. **Mélanger** significa misturar/mexer." },
+
+            // --- BLOCO 18: COMUNICAÇÃO - 4 Cards ---
+            { "block_name": "COMUNICAÇÃO", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Ligar para alguém)", "front": "Eu ligo para", "back": "Je téléphone à", "explanation": null },
+            { "block_name": "COMUNICAÇÃO", "block_step": "2/4", "type": "component", 
+                "front_title": "Objeto da Ação", "front": "minha mãe", "back": "ma mère", "explanation": null },
+            { "block_name": "COMUNICAÇÃO", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Responder)", "front": "Eu respondo às", "back": "Je réponds à mes", "explanation": null },
+            { "block_name": "COMUNICAÇÃO", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu ligo para minha mãe e respondo às minhas mensagens.", 
+                "back": "Je téléphone à ma mère et je réponds à mes messages.",
+                "explanation": "VERBO COM **'À'**: **Téléphoner** e **Répondre** exigem a preposição **'À'**. Em PT dizemos 'ligar *para* alguém', em FR dizemos 'telefonar *a* alguém' (**téléphoner à**)." },
+            
+            // --- BLOCO 19: REFEIÇÃO III (PARTITIVOS) - 4 Cards ---
+            { "block_name": "REFEIÇÃO III", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Passar/Espalhar)", "front": "Eu passo (manteiga)", "back": "Je tartine", "explanation": null },
+            { "block_name": "REFEIÇÃO III", "block_step": "2/4", "type": "component", 
+                "front_title": "O que é espalhado?", "front": "o meu pão", "back": "mon pain", "explanation": null },
+            { "block_name": "REFEIÇÃO III", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Beber)", "front": "Eu bebo água", "back": "Je bois de l'eau", "explanation": null },
+            { "block_name": "REFEIÇÃO III", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu passo o pão e bebo um pouco de água.", 
+                "back": "Je tartine mon pain et je bois de l'eau.",
+                "explanation": "**De l'eau**: A água é feminina, mas como começa com vogal, o partitivo **'de la'** vira **'de l''** (partitivo + elisão). **Tartiner** é o verbo para espalhar algo como geleia ou manteiga." },
+
+            // --- BLOCO 20: PADARIA (BOULANGERIE) - 4 Cards ---
+            { "block_name": "PADARIA", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação de Locomoção", "front": "Eu vou até a padaria", "back": "Je vais à la boulangerie", "explanation": null },
+            { "block_name": "PADARIA", "block_step": "2/4", "type": "component", 
+                "front_title": "O Acessório", "front": "no final da rua", "back": "au bout de la rue", "explanation": null },
+            { "block_name": "PADARIA", "block_step": "3/4", "type": "component", 
+                "front_title": "A Compra", "front": "Eu compro 3 pãezinhos", "back": "J'achète trois petits pains", "explanation": null },
+            { "block_name": "PADARIA", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu vou à padaria para comprar 3 pães para mim e meu filho.", 
+                "back": "Je vais à la boulangerie acheter trois pains pour mon fils et moi.",
+                "explanation": "VOCAB: Padaria é **La Boulangerie**. O pão simples é **Le Pain**. O rolinho de canela é **Pain à la cannelle**. Usamos **Mon fils et moi** para ser educado." },
+
+            // --- BLOCO 21: GOSTOS E EXERCÍCIOS - 4 Cards ---
+            { "block_name": "GOSTOS/EXERCÍCIO", "block_step": "1/4", "type": "component", 
+                "front_title": "Gosto (Fraco)", "front": "Eu gosto de bolos", "back": "J'aime les gâteaux", "explanation": null },
+            { "block_name": "GOSTOS/EXERCÍCIO", "block_step": "2/4", "type": "component", 
+                "front_title": "Gosto (Forte)", "front": "Eu amo doces", "back": "J'adore le sucré", "explanation": null },
+            { "block_name": "GOSTOS/EXERCÍCIO", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Correr/Fazer)", "front": "Eu vou correr no parque", "back": "Je fais du jogging au parc", "explanation": null },
+            { "block_name": "GOSTOS/EXERCÍCIO", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu gosto de bolos, mas vou correr ou ir à academia.", 
+                "back": "J'aime les gâteaux, mais je vais courir ou aller à la salle de sport.",
+                "explanation": "VERBOS DE PREFERÊNCIA: Com **Aimer** e **Adorer**, usamos o **Artigo Definido** (**LE, LA, LES**). Ex: *J'aime **le** sucré* (Eu gosto do doce, o conceito geral)." },
+
+            // --- BLOCO 22: MENSAGENS E LEITURA - 4 Cards ---
+            { "block_name": "MÍDIA", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Ler)", "front": "Eu leio as notícias", "back": "Je lis les nouvelles", "explanation": null },
+            { "block_name": "MÍDIA", "block_step": "2/4", "type": "component", 
+                "front_title": "Onde?", "front": "no meu telefone", "back": "sur mon téléphone", "explanation": null },
+            { "block_name": "MÍDIA", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Ver)", "front": "Eu vejo as mensagens de texto", "back": "Je vois les SMS", "explanation": null },
+            { "block_name": "MÍDIA", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu leio as notícias e respondo aos textos no meu celular.", 
+                "back": "Je lis les nouvelles et je réponds aux SMS sur mon portable.",
+                "explanation": "PREPOSIÇÃO DE MÍDIA: Usamos **SUR** (sobre/em cima) para ler ou ver algo em dispositivos eletrônicos (sur mon portable/téléphone/ordinateur)." },
+
+            // --- BLOCO 23: PREPARANDO PARA SAIR - 4 Cards ---
+            { "block_name": "PREPARATIVOS", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Preparar)", "front": "Eu preparo a marmita", "back": "Je prépare le panier-repas", "explanation": null },
+            { "block_name": "PREPARATIVOS", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação (Despejar)", "front": "Eu despejo o café", "back": "Je verse le café", "explanation": null },
+            { "block_name": "PREPARATIVOS", "block_step": "3/4", "type": "component", 
+                "front_title": "Objeto (Recipiente)", "front": "na garrafa térmica", "back": "dans la bouteille isotherme", "explanation": null },
+            { "block_name": "PREPARATIVOS", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu preparo o almoço da minha esposa e despejo o café na garrafa.", 
+                "back": "Je prépare le déjeuner de ma femme et je verse le café dans la bouteille.",
+                "explanation": "VOCAB: Marmita é **panier-repas** (cesta de almoço) ou, mais informalmente, **lunch box**. **Verser** é o verbo para despejar/derramar. **Dans** (dentro de) é usado para o recipiente." },
+
+            // --- BLOCO 24: ARRUMAR PARA SAIR - 4 Cards ---
+            { "block_name": "ARRUMAR", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Limpar)", "front": "Eu limpo a bancada", "back": "Je nettoie le comptoir", "explanation": null },
+            { "block_name": "ARRUMAR", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação (Arrumar a Mala)", "front": "Eu arrumo minha bolsa", "back": "Je fais mon sac", "explanation": null },
+            { "block_name": "ARRUMAR", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Vestir Alguém)", "front": "Eu visto os", "back": "J'habille les", "explanation": null },
+            { "block_name": "ARRUMAR", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu limpo a bancada, arrumo minha bolsa e visto as crianças.", 
+                "back": "Je nettoie le comptoir, je fais mon sac et j'habille les enfants.",
+                "explanation": "CONTRASTE: **S'habiller** (vestir-se, reflexivo) vs. **Habiller** (vestir alguém, não reflexivo). **Faire son sac** é a expressão para 'fazer a sua mala/bolsa'." },
+
+            // --- BLOCO 25: SAÍDA E TRANPORTE - 4 Cards ---
+            { "block_name": "TRANSPORTE III", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Sair de Casa)", "front": "Eu saio de casa", "back": "Je quitte la maison", "explanation": null },
+            { "block_name": "TRANSPORTE III", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação (Deixar Alguém)", "front": "Eu deixo meus filhos", "back": "Je dépose mes enfants", "explanation": null },
+            { "block_name": "TRANSPORTE III", "block_step": "3/4", "type": "component", 
+                "front_title": "O Destino", "front": "na escola", "back": "à l'école", "explanation": null },
+            { "block_name": "TRANSPORTE III", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu saio às 7h45, levo minha esposa e deixo as crianças na escola.", 
+                "back": "Je pars à 7h45, j'emmène ma femme et je dépose les enfants à l'école.",
+                "explanation": "**Emmener** (levar pessoas) e **Déposer** (deixar/depositar, usado para deixar os filhos). O horário é simples: **sept heures quarante-cinq**." },
+
+            // --- BLOCO 26: HOSPITAL - 4 Cards ---
+            { "block_name": "DESTINOS", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Levar Alguém)", "front": "Eu levo minha esposa", "back": "J'emmène ma femme", "explanation": null },
+            { "block_name": "DESTINOS", "block_step": "2/4", "type": "component", 
+                "front_title": "O Destino (Geral)", "front": "para o hospital", "back": "à l'hôpital", "explanation": null },
+            { "block_name": "DESTINOS", "block_step": "3/4", "type": "component", 
+                "front_title": "O Motivo", "front": "para a consulta do médico", "back": "pour son rendez-vous médical", "explanation": null },
+            { "block_name": "DESTINOS", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu levo minha esposa ao hospital para a consulta dela.", 
+                "back": "J'emmène ma femme à l'hôpital pour son rendez-vous médical.",
+                "explanation": "**À l'hôpital**: O 'à' se funde com 'le' ou 'la' (se for o caso), mas 'hôpital' (hospital) começa com 'h' mudo, então fica 'à l''." },
+
+            // --- BLOCO 27: SAÍDA FINAL - 4 Cards ---
+            { "block_name": "SAÍDA FINAL", "block_step": "1/4", "type": "component", 
+                "front_title": "Ação (Trancar)", "front": "Eu tranco a porta", "back": "Je ferme la porte à clé", "explanation": null },
+            { "block_name": "SAÍDA FINAL", "block_step": "2/4", "type": "component", 
+                "front_title": "Ação (Chamar)", "front": "Eu chamo o elevador", "back": "J'appelle l'ascenseur", "explanation": null },
+            { "block_name": "SAÍDA FINAL", "block_step": "3/4", "type": "component", 
+                "front_title": "Ação (Pressionar)", "front": "Eu entro e aperto o botão", "back": "Je monte et j'appuie sur le bouton", "explanation": null },
+            { "block_name": "SAÍDA FINAL", "block_step": "4/4", "type": "summary", 
+                "front_title": "A Frase Completa:", "front": "Eu tranco a porta, entro no elevador e vou para a garagem.", 
+                "back": "Je ferme la porte à clé, je prends l'ascenseur et je vais au garage.",
+                "explanation": "**Fermer à clé** (trancar) é a forma correta. **Appuyer sur** (apertar/pressionar) exige a preposição **SUR**. **Au garage** é a contração de 'à le garage'." },
+        ];
+
+        let currentCardIndex = 0;
+        const totalCards = flashcards.length;
+
+        // DOM elements
+        const flashcardElement = document.getElementById('flashcard');
+        const cardBackElement = document.getElementById('card-back');
+        const cardCounterElement = document.getElementById('card-counter');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const flipBtn = document.getElementById('flip-btn');
+        
+        // Text elements
+        const frontTitleElement = document.getElementById('front-title');
+        const frontTextElement = document.getElementById('front-text');
+        const backTextElement = document.getElementById('back-text');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationElement = document.getElementById('explanation-text');
+
+        // --- Typing Effect Function ---
+        let typingTimeout;
+
+        function typeText(element, text, speed = 35) {
+            clearTimeout(typingTimeout);
+            
+            // Check if the element exists and is the main text area for animation
+            if (element.id !== 'front-text' && element.id !== 'back-text') {
+                 element.innerHTML = text;
+                 return;
+            }
+
+            element.innerHTML = `<span id="${element.id}-typed"></span><span class="typewriter-cursor"></span>`;
+            const typedSpan = document.getElementById(`${element.id}-typed`);
+            
+            let i = 0;
+            const typing = () => {
+                if (i < text.length) {
+                    typedSpan.textContent += text.charAt(i);
+                    i++;
+                    typingTimeout = setTimeout(typing, speed);
+                } else {
+                    const cursor = element.querySelector('.typewriter-cursor');
+                    if(cursor) cursor.remove();
+                    
+                    if (element.id === 'back-text') {
+                        cardBackElement.classList.add('show-correction');
+                    }
+                }
+            };
+            typing();
+        }
+        
+        function instantSetText(element, text) {
+            element.innerHTML = text; 
+            const cursor = element.querySelector('.typewriter-cursor');
+            if(cursor) cursor.remove();
+        }
+
+        // --- Functions ---
+
+        function updateCardDisplay() {
+            clearTimeout(typingTimeout);
+            const card = flashcards[currentCardIndex];
+            
+            // Clear all text immediately
+            instantSetText(frontTextElement, '');
+            instantSetText(backTextElement, '');
+            instantSetText(explanationElement, '');
+            
+            // Unflip and reset visual effects
+            flashcardElement.classList.remove('flipped');
+            cardBackElement.classList.remove('show-correction');
+
+            // Set Front Title (changes based on card type)
+            if (card.type === 'summary') {
+                frontTitleElement.className = 'summary-title mb-4';
+            } else {
+                frontTitleElement.className = 'component-title mb-4';
+            }
+            instantSetText(frontTitleElement, card.front_title);
+
+            // Hide/Show Explanation Container
+            if (card.type === 'summary') {
+                explanationContainer.classList.remove('hidden-explanation');
+                // The explanation text itself will be set upon flipping
+            } else {
+                explanationContainer.classList.add('hidden-explanation');
+            }
+
+            
+            // Type out the question on the front face
+            typeText(frontTextElement, card.front);
+
+            // Update counter
+            cardCounterElement.textContent = `Bloco: ${card.block_name} (${card.block_step}) | Card ${currentCardIndex + 1} of ${totalCards}`;
+            
+            // Update navigation button states
+            prevBtn.disabled = currentCardIndex === 0;
+            nextBtn.disabled = currentCardIndex === totalCards - 1;
+        }
+
+        function flipCard() {
+            clearTimeout(typingTimeout);
+
+            // Toggle the flip class
+            flashcardElement.classList.toggle('flipped');
+
+            if (flashcardElement.classList.contains('flipped')) {
+                // When flipped to the back, reveal content
+                const card = flashcards[currentCardIndex];
+                
+                // Set explanation text only if it's a summary card
+                if (card.type === 'summary') {
+                    instantSetText(explanationElement, card.explanation);
+                }
+
+                // Type out the correction (French answer)
+                typeText(backTextElement, card.back, 30);
+                
+            } else {
+                // When flipped back to the front
+                cardBackElement.classList.remove('show-correction');
+                // Re-type the question
+                updateCardDisplay();
+            }
+        }
+
+        function goToNextCard() {
+            if (currentCardIndex < totalCards - 1) {
+                currentCardIndex++;
+                updateCardDisplay();
+            }
+        }
+
+        function goToPrevCard() {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+                updateCardDisplay();
+            }
+        }
+
+        // --- Event Listeners ---
+
+        window.onload = function() {
+            updateCardDisplay();
+            
+            // Click card to flip
+            flashcardElement.addEventListener('click', flipCard);
+            
+            // Button controls
+            flipBtn.addEventListener('click', flipCard);
+            nextBtn.addEventListener('click', goToNextCard);
+            prevBtn.addEventListener('click', goToPrevCard);
+        };
+    </script>
+</body>
+</html>
